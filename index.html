@@ -255,7 +255,7 @@ body{background:#DDE3EA}
 .msw button{width:30px;height:30px;border:0;background:#F1F5F9;border-radius:10px;display:grid;place-items:center;cursor:pointer;font-family:inherit}
 .msw button svg{width:15px;height:15px;stroke:#41505F;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .msw span{font-size:11.5px;font-weight:800;color:var(--ink);min-width:74px;text-align:center}
-.sync{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--brand-soft);color:#0E7C6B}
+.sync{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:5px 10px;border-radius:99px;background:var(--brand-soft);color:#0E7C6B;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;min-height:22px}
 .sync.off{background:#FFF4E5;color:#B45309}
 .sync.busy{background:#EEF2FF;color:#4F46E5}
 .sync i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
@@ -299,7 +299,7 @@ body{background:#DDE3EA}
     <div class="top">
       <div><div class="hi">السلام عليكم</div><div class="who">د. إسلام</div></div>
       <div style="display:flex;align-items:center;gap:9px">
-        <span class="sync" id="syncBadge"><i></i> جاهز</span>
+        <span class="sync" id="syncBadge" role="button" tabindex="0" onclick="openSync()" aria-label="المزامنة"><i></i> جاهز</span>
         <div class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.4 6.5-5.4s6.5 2 6.5 5.4"/></svg></div>
       </div>
     </div>
@@ -359,7 +359,7 @@ body{background:#DDE3EA}
   <section class="screen" id="family">
     <div class="sub-top">
       <h1 style="margin-inline-start:2px">العيلة والمزامنة</h1>
-      <span class="sync" id="syncBadge2"><i></i> جاهز</span>
+      <span class="sync" id="syncBadge2" role="button" tabindex="0" onclick="openSync()" aria-label="المزامنة"><i></i> جاهز</span>
     </div>
 
     <div class="card" style="margin-top:0">
@@ -700,7 +700,8 @@ function confirmDlg(text, okText, cb, danger){
   $('dlgOk').onclick = function(){ closeDlg(); cb(); };
 }
 function promptDlg(text, value, cb, type){
-  $('dlgText').innerHTML = esc(text) + '<input id="dlgIn" type="'+(type||'text')+'" value="'+esc(value)+'" style="width:100%;margin-top:12px;padding:11px 12px;border-radius:12px;border:1px solid #E2E8F0;font-family:inherit;font-size:14px;font-weight:700;outline:none">';
+  var extra = (type==='password') ? ' autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"' : '';
+  $('dlgText').innerHTML = esc(text) + '<input id="dlgIn" type="'+(type||'text')+'" value="'+esc(value)+'"'+extra+' style="width:100%;margin-top:12px;padding:11px 12px;border-radius:12px;border:1px solid #E2E8F0;font-family:inherit;font-size:14px;font-weight:700;outline:none">';
   $('dlgBtns').innerHTML = '<button class="no" onclick="closeDlg()">إلغاء</button><button class="ok" id="dlgOk">حفظ</button>';
   $('dlg').classList.add('on');
   setTimeout(function(){ const i=$('dlgIn'); if(i){ i.focus(); i.select(); } }, 60);
@@ -875,7 +876,7 @@ function openSync(){
     confirmDlg('المزامنة متصلة بحسابك. تحب تعمل مزامنة دلوقتي؟', 'زامن', function(){ pull().then(function(){ pushAll(); toast('اتزامن'); }); }, false);
     return;
   }
-  promptDlg('كلمة سر المزامنة (اللي هبعتهالك)', '', function(v){
+  promptDlg('كلمة سر المزامنة (من لينك الـ vault اللي وصلك)', '', function(v){
     if(!v) return;
     fbSignIn(v).then(function(){ return pull(); }).then(function(){
       startSyncLoop(); toast('اتصلت بالمزامنة ✓'); renderFamily();
@@ -893,8 +894,8 @@ function boot(){
   if(CFG.apiKey && auth.refresh){
     pull().then(function(){ pushAll(); });
     startSyncLoop();
-  } else if(CFG.apiKey){
-    setTimeout(function(){ toast('اضغط على «مش متزامن» فوق واكتب كلمة سر المزامنة'); }, 1800);
+  } else if(CFG.apiKey && !localStorage.getItem('masareef.asked')){
+    setTimeout(function(){ localStorage.setItem('masareef.asked','1'); openSync(); }, 800);
   }
 }
 window.addEventListener('load', boot);
