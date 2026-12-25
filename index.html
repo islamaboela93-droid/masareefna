@@ -405,8 +405,8 @@ body{background:#DDE3EA}
 <div class="sheet" id="sheet">
   <div class="grab"></div>
   <h2><span id="sheetTitle">مصروف جديد</span><button onclick="closeSheet()">إلغاء</button></h2>
-  <div class="amt-in" id="amtBox"><input id="amtIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="المبلغ"><span>ج.م</span></div>
-  <div class="field"><label>ملاحظة</label><input id="noteIn" type="text" inputmode="text" enterkeyhint="done" placeholder="اختياري" autocomplete="off" autocorrect="off"></div>
+  <div class="amt-in" id="amtBox" onclick="document.getElementById('amtIn').focus()"><input id="amtIn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="المبلغ"><span>ج.م</span></div>
+  <div class="field"><label onclick="document.getElementById('noteIn').focus()">ملاحظة</label><input id="noteIn" type="text" inputmode="text" enterkeyhint="done" placeholder="اختياري" autocomplete="off" autocorrect="off"></div>
   <div class="lab-sm">الفئة</div>
   <div class="grid-cat" id="catGrid"></div>
   <div class="lab-sm">مين دفع؟</div>
@@ -414,7 +414,7 @@ body{background:#DDE3EA}
     <div data-p="me" class="on"><span class="av-s av-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.4 6.5-5.4s6.5 2 6.5 5.4"/></svg></span>أنا</div>
     <div data-p="her"><span class="av-s av-her"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.4 6.5-5.4s6.5 2 6.5 5.4"/></svg></span><span id="payerHerLabel">هايدي</span></div>
   </div>
-  <div class="field"><label>التاريخ</label><input type="date" id="dateIn"></div>
+  <div class="field"><label onclick="document.getElementById('dateIn').focus()">التاريخ</label><input type="date" id="dateIn"></div>
   <div class="kp">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
