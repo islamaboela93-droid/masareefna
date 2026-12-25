@@ -172,6 +172,8 @@ body.nonav .nav{display:none}
 .cat i{font-style:normal;font-size:20px}
 .cat span{font-size:9.5px;font-weight:700;color:#4B5A6A;white-space:nowrap}
 .cat.on{border-color:#0E7C6B;background:#F2FBF7}
+.cat.add{border-style:dashed;border-color:#C7D2DE;background:#fff}
+.cat.add span{color:#0E7C6B}
 .cat.on span{color:var(--brand)}
 
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#E8EDF2;border-radius:16px;padding:5px}
@@ -444,7 +446,7 @@ const CATS0 = [
   {id:'cloth', n:'هدوم', e:'👕', c:'#EFF6FF'},
   {id:'other', n:'أكتر', e:'⋯', c:'#F4F6F8'}
 ];
-const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0};
+const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0, catUpd:0};
 let S = load();
 let curMonth = monthKey(todayISO());
 let editId = null;
@@ -649,7 +651,7 @@ function paintSheet(){
   $('dateIn').value = draft.date;
   $('catGrid').innerHTML = S.cats.map(c=>
     '<div class="cat'+(c.id===draft.cat?' on':'')+'" onclick="pickCat(\''+c.id+'\')"><i>'+c.e+'</i><span>'+c.n+'</span></div>'
-  ).join('');
+  ).join('') + '<div class="cat add" onclick="newCat()"><i>➕</i><span>فئة جديدة</span></div>';
   document.querySelectorAll('#payerSeg div').forEach(d=> d.classList.toggle('on', d.getAttribute('data-p')===draft.payer));
   $('payerHerLabel').textContent = S.partner;
 }
@@ -745,6 +747,34 @@ function editPartner(){
     if(!v){ return; } S.partner = v; save(); renderAll(); toast('اتحفظ');
   });
 }
+const CAT_E = ['🍽️','🧺','🚕','💡','🎁','📱','✈️','🏥','📚','🧴','🐱','🛠️','🎬','👶','💇','🧹','🍔','💳','🏋️','🌿'];
+const CAT_C = ['#FFF4E5','#E9F6FF','#EAF7F0','#FDF0F4','#F1EFFE','#FFF1F2','#EFF6FF','#F4F6F8'];
+function normName(v){
+  return (v||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+}
+function addCategory(name){
+  const n = (name||'').replace(/\s+/g,' ').trim();
+  if(!n) return null;
+  const key = normName(n);
+  const dup = S.cats.filter(function(c){ return normName(c.n)===key; })[0];
+  if(dup) return {cat:dup, dup:true};
+  let h = 0; for(let i=0;i<key.length;i++) h = (h*31 + key.charCodeAt(i)) >>> 0;
+  const cat = {id:'c'+Date.now().toString(36)+Math.floor(Math.random()*900+100), n:n, e:CAT_E[h%CAT_E.length], c:CAT_C[h%CAT_C.length]};
+  S.cats.unshift(cat);
+  S.catUpd = Date.now(); catsDirty = true;
+  save(); renderAll(); pushSoon();
+  return {cat:cat, dup:false};
+}
+function newCat(){
+  promptDlg('اسم الفئة الجديدة (اكتبه زي ما تحب)', '', function(v){
+    const res = addCategory(v);
+    if(!res) return;
+    toast(res.dup ? 'الفئة دي موجودة أصلاً' : 'اتضافت الفئة');
+    if(typeof draft !== 'undefined' && draft){ draft.cat = res.cat.id; }
+    if($('sheet').classList.contains('on')) paintSheet();
+  });
+}
 function openCats(){
   const list = S.cats.map(c=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #EEF2F6;font-size:13px;font-weight:700"><span style="font-size:16px">'+c.e+'</span><span style="flex:1">'+esc(c.n)+'</span>'+(S.cats.length>3?'<button onclick="delCat(\''+c.id+'\')" style="border:0;background:none;color:#E11D48;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer">مسح</button>':'')+'</div>').join('');
   $('dlgText').innerHTML = '<b style="font-size:13px">الفئات</b><div style="margin-top:8px">'+list+'</div>'
@@ -754,13 +784,14 @@ function openCats(){
   $('dlgOk').onclick = function(){
     const v = $('dlgIn').value.trim();
     if(!v){ closeDlg(); return; }
-    S.cats.splice(S.cats.length-1, 0, {id:'c'+Date.now().toString(36), n:v, e:'🏷️', c:'#F1F5F9'});
-    save(); renderAll(); closeDlg(); toast('اتضافت الفئة');
+    const res = addCategory(v);
+    toast(res && res.dup ? 'الفئة دي موجودة أصلاً' : 'اتضافت الفئة');
+    openCats();
   };
 }
 function delCat(id){
   if(active().some(r=>r.cat===id)){ toast('في مصاريف على الفئة دي'); return; }
-  S.cats = S.cats.filter(c=>c.id!==id); save(); renderAll(); closeDlg(); toast('اتمسحت');
+  S.cats = S.cats.filter(c=>c.id!==id); S.catUpd = Date.now(); catsDirty = true; save(); renderAll(); pushSoon(); closeDlg(); toast('اتمسحت');
 }
 
 /* ================= تصدير ونسخة احتياطية ================= */
@@ -802,6 +833,7 @@ const FB_KEY = 'masareef.auth';
 const auth = {token:'', refresh:'', uid:'', exp:0, email:''};
 const sync = {busy:false, err:false};
 const dirty = {};
+let catsDirty = false;
 
 function authLoad(){ try{ const a = JSON.parse(localStorage.getItem(FB_KEY)); if(a && a.refresh) Object.assign(auth, a); }catch(e){} }
 function authSave(){ try{ localStorage.setItem(FB_KEY, JSON.stringify(auth)); }catch(e){} }
@@ -850,10 +882,13 @@ async function pull(){
     S.records.forEach(function(x){ local[x.id] = x; });
     let changed = false;
     Object.keys(server).forEach(function(id){
+      if(id === '_meta_cats') return;
       const sr = server[id], lr = local[id];
       if(sr && (!lr || (sr.upd||0) > (lr.upd||0))){ local[id] = sr; changed = true; }
     });
     if(changed){ S.records = Object.keys(local).map(function(k){ return local[k]; }); save(); renderAll(); }
+    const mc = server['_meta_cats'];
+    if(mc && mc.list && (mc.upd||0) > (S.catUpd||0)){ S.cats = mc.list; S.catUpd = mc.upd||0; save(); renderAll(); }
     S.lastSync = Date.now(); save(); renderFamily();
     sync.err = false;
   }catch(e){ sync.err = true; }
@@ -862,7 +897,7 @@ async function pull(){
 async function pushAll(){
   if(!(await ensureAuth())) return;
   const ids = Object.keys(dirty);
-  if(!ids.length) return;
+  if(!ids.length && !catsDirty) return;
   sync.busy = true; paintSync();
   try{
     for(let i=0;i<ids.length;i++){
@@ -874,6 +909,12 @@ async function pushAll(){
       if(r.status === 401){ await fbRefreshToken(); i--; continue; }
       if(!r.ok) throw new Error('put ' + r.status);
       delete dirty[ids[i]];
+    }
+    if(catsDirty){
+      const rc = await fetch(dbUrl('records/_meta_cats'), {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({upd: S.catUpd||Date.now(), list: S.cats})});
+      if(rc.status === 401){ await fbRefreshToken(); throw new Error('cats auth'); }
+      if(!rc.ok) throw new Error('put cats ' + rc.status);
+      catsDirty = false;
     }
     S.lastSync = Date.now(); save(); renderFamily(); sync.err = false;
   }catch(e){ sync.err = true; }
