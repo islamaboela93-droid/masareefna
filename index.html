@@ -585,6 +585,12 @@ function renderFamily(){
   $('lastSync').textContent = S.lastSync ? ('آخر مزامنة ' + new Date(S.lastSync).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})) : 'لسه متزامنش';
   paintSync();
 }
+let syncLoop = null;
+function startSyncLoop(){
+  if(syncLoop) return;
+  syncLoop = setInterval(function(){ if(!document.hidden) pull(); }, 60000);
+  window.addEventListener('online', function(){ pull(); });
+}
 function paintSync(){
   const st = syncState();
   ['syncBadge','syncBadge2'].forEach(function(id){
@@ -595,6 +601,7 @@ function paintSync(){
 }
 function syncState(){
   if(!CFG.apiKey) return {k:'off', t:'مزامنة مش متظبطة'};
+  if(!auth.refresh) return {k:'off', t:'مش متزامن'};
   if(sync.busy) return {k:'busy', t:'بيزامن…'};
   if(sync.err) return {k:'off', t:'أوفلاين'};
   return {k:'ok', t:'متزامن ✓'};
@@ -871,7 +878,7 @@ function openSync(){
   promptDlg('كلمة سر المزامنة (اللي هبعتهالك)', '', function(v){
     if(!v) return;
     fbSignIn(v).then(function(){ return pull(); }).then(function(){
-      toast('اتصلت بالمزامنة ✓'); renderFamily();
+      startSyncLoop(); toast('اتصلت بالمزامنة ✓'); renderFamily();
     }).catch(function(e){ toast('كلمة السر مش مظبوطة'); });
   }, 'password');
 }
@@ -885,8 +892,9 @@ function boot(){
   window.addEventListener('hashchange', function(){ var x=(location.hash||'').replace('#',''); if(x==='stats'||x==='family'||x==='home') go(x); });
   if(CFG.apiKey && auth.refresh){
     pull().then(function(){ pushAll(); });
-    setInterval(function(){ if(!document.hidden) pull(); }, 60000);
-    window.addEventListener('online', function(){ pull(); });
+    startSyncLoop();
+  } else if(CFG.apiKey){
+    setTimeout(function(){ toast('اضغط على «مش متزامن» فوق واكتب كلمة سر المزامنة'); }, 1800);
   }
 }
 window.addEventListener('load', boot);
