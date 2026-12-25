@@ -173,6 +173,7 @@ body.nonav .nav{display:none}
 .cat span{font-size:9.5px;font-weight:700;color:#4B5A6A;white-space:nowrap}
 .cat.on{border-color:#0E7C6B;background:#F2FBF7}
 .cat.add{border-style:dashed;border-color:#C7D2DE;background:#fff}
+.addcat{width:100%;margin-top:9px;padding:12px;border-radius:14px;border:1.5px dashed #C7D2DE;background:#fff;color:#0E7C6B;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cat.add span{color:#0E7C6B}
 .cat.on span{color:var(--brand)}
 
@@ -391,7 +392,7 @@ body{background:#DDE3EA}
       <div class="srow" onclick="openSync()"><i>🔗</i><span>ربط المزامنة</span><em id="syncRow">—</em></div>
     </div>
 
-    <div class="tiny">أي مصروف يتسجّل من أي تليفون يظهر عند التاني في ثواني<br>والبيانات بتتخزن على حسابك انت، مش على تليفون واحد</div>
+    <div class="tiny">أي مصروف يتسجّل من أي تليفون يظهر عند التاني في ثواني<br>والبيانات بتتخزن على حسابك انت، مش على تليفون واحد<br><span id="verLab" style="opacity:.75">الإصدار 7</span></div>
   </section>
 
   <!-- ============ NAV ============ -->
@@ -411,6 +412,7 @@ body{background:#DDE3EA}
   <div class="field"><label onclick="document.getElementById('noteIn').focus()">ملاحظة</label><input id="noteIn" type="text" inputmode="text" enterkeyhint="done" placeholder="اختياري" autocomplete="off" autocorrect="off"></div>
   <div class="lab-sm">الفئة</div>
   <div class="grid-cat" id="catGrid"></div>
+  <button class="addcat" onclick="newCat()">+ اكتب فئة بنفسك</button>
   <div class="lab-sm">مين دفع؟</div>
   <div class="seg" id="payerSeg">
     <div data-p="me" class="on"><span class="av-s av-me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.5 20c0-3.4 2.9-5.4 6.5-5.4s6.5 2 6.5 5.4"/></svg></span>أنا</div>
@@ -436,6 +438,7 @@ const CFG = { apiKey: "AIzaSyDhrqivAtuGaZoFAUWxlX8NzIhP28HmFik", dbUrl: "https:/
 
 /* ================= بيانات ================= */
 const KEY = 'masareef.v1';
+const APP_VER = '7';
 const CATS0 = [
   {id:'groc', n:'بقالة', e:'🛒', c:'#FFF4E5'},
   {id:'trans', n:'مواصلات', e:'⛽', c:'#E9F6FF'},
@@ -582,6 +585,7 @@ function renderStats(){
 }
 
 function renderFamily(){
+  var vl = $('verLab'); if(vl) vl.textContent = 'الإصدار ' + APP_VER;
   $('budgetRow').textContent = nf(S.budget) + ' ج.م';
   $('partnerRow').textContent = S.partner;
   $('partnerName').textContent = S.partner;
