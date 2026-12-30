@@ -446,7 +446,7 @@ const CFG = { apiKey: "AIzaSyDhrqivAtuGaZoFAUWxlX8NzIhP28HmFik", dbUrl: "https:/
 
 /* ================= بيانات ================= */
 const KEY = 'masareef.v1';
-const APP_VER = '8';
+const APP_VER = '9';
 const CATS0 = [
   {id:'groc', n:'بقالة', e:'🛒', c:'#FFF4E5'},
   {id:'trans', n:'مواصلات', e:'⛽', c:'#E9F6FF'},
@@ -457,7 +457,7 @@ const CATS0 = [
   {id:'cloth', n:'هدوم', e:'👕', c:'#EFF6FF'},
   {id:'other', n:'أكتر', e:'⋯', c:'#F4F6F8'}
 ];
-const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0, catUpd:0, sort:'new'};
+const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0, catUpd:0, sort:'new', pending:{}};
 let S = load();
 let curMonth = monthKey(todayISO());
 let editId = null;
@@ -851,7 +851,7 @@ function showText(title, txt){
 const FB_KEY = 'masareef.auth';
 const auth = {token:'', refresh:'', uid:'', exp:0, email:''};
 const sync = {busy:false, err:false};
-const dirty = {};
+const dirty = S.pending = (S.pending || {});
 let catsDirty = false;
 
 function authLoad(){ try{ const a = JSON.parse(localStorage.getItem(FB_KEY)); if(a && a.refresh) Object.assign(auth, a); }catch(e){} }
@@ -891,6 +891,7 @@ function dbUrl(path){
 async function pull(){
   if(!(await ensureAuth())){ paintSync(); return; }
   sync.busy = true; paintSync();
+  let need = [];
   try{
     let r = await fetch(dbUrl('records'), {cache:'no-store'});
     if(r.status === 401){ await fbRefreshToken(); r = await fetch(dbUrl('records'), {cache:'no-store'}); }
@@ -908,10 +909,16 @@ async function pull(){
     if(changed){ S.records = Object.keys(local).map(function(k){ return local[k]; }); save(); renderAll(); }
     const mc = server['_meta_cats'];
     if(mc && mc.list && (mc.upd||0) > (S.catUpd||0)){ S.cats = mc.list; S.catUpd = mc.upd||0; save(); renderAll(); }
+    S.records.forEach(function(r){
+      const sr = server[r.id];
+      if(!sr || (r.upd||0) > (sr.upd||0)) need.push(r.id);
+    });
+    if(need.length){ need.forEach(function(id){ dirty[id] = 1; }); save(); }
     S.lastSync = Date.now(); save(); renderFamily();
     sync.err = false;
   }catch(e){ sync.err = true; }
   sync.busy = false; paintSync();
+  if(need.length) pushAll();
 }
 async function pushAll(){
   if(!(await ensureAuth())) return;
@@ -927,7 +934,7 @@ async function pushAll(){
       });
       if(r.status === 401){ await fbRefreshToken(); i--; continue; }
       if(!r.ok) throw new Error('put ' + r.status);
-      delete dirty[ids[i]];
+      delete dirty[ids[i]]; save();
     }
     if(catsDirty){
       const rc = await fetch(dbUrl('records/_meta_cats'), {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({upd: S.catUpd||Date.now(), list: S.cats})});
