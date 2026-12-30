@@ -446,7 +446,7 @@ const CFG = { apiKey: "AIzaSyDhrqivAtuGaZoFAUWxlX8NzIhP28HmFik", dbUrl: "https:/
 
 /* ================= بيانات ================= */
 const KEY = 'masareef.v1';
-const APP_VER = '9';
+const APP_VER = '10';
 const CATS0 = [
   {id:'groc', n:'بقالة', e:'🛒', c:'#FFF4E5'},
   {id:'trans', n:'مواصلات', e:'⛽', c:'#E9F6FF'},
@@ -457,7 +457,7 @@ const CATS0 = [
   {id:'cloth', n:'هدوم', e:'👕', c:'#EFF6FF'},
   {id:'other', n:'أكتر', e:'⋯', c:'#F4F6F8'}
 ];
-const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0, catUpd:0, sort:'new', pending:{}};
+const DEF = {budget:12000, partner:'هايدي', me:'إسلام', cats:CATS0, records:[], lastSync:0, seed:0, catUpd:0, sort:'new', pending:{}, devId:''};
 let S = load();
 let curMonth = monthKey(todayISO());
 let editId = null;
@@ -471,6 +471,24 @@ function load(){
   return JSON.parse(JSON.stringify(DEF));
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function ensureDevId(){
+  if(!S.devId){ S.devId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); save(); }
+  return S.devId;
+}
+function reportDevice(){
+  try{
+    if(!CFG.apiKey || !auth.token) return;
+    var mk = monthKey(todayISO());
+    var t = 0, n = 0, live = 0;
+    S.records.forEach(function(r){
+      if(r.del) return;
+      live++;
+      if(String(r.date).slice(0,7) === mk){ t += (+r.amt||0); n++; }
+    });
+    var body = {ver:APP_VER, at:Date.now(), month:mk, total:Math.round(t*100)/100, count:n, live:live, pending:Object.keys(dirty||{}).length, ua:String(navigator.userAgent||'').slice(0,70)};
+    fetch(dbUrl('records/_meta_dev_' + ensureDevId()), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}).catch(function(){});
+  }catch(e){}
+}
 function isoOf(d){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
 function todayISO(){ return isoOf(new Date()); }
 function monthKey(iso){ return String(iso).slice(0,7); }
@@ -902,7 +920,7 @@ async function pull(){
     S.records.forEach(function(x){ local[x.id] = x; });
     let changed = false;
     Object.keys(server).forEach(function(id){
-      if(id === '_meta_cats') return;
+      if(id.indexOf('_meta_') === 0) return;
       const sr = server[id], lr = local[id];
       if(sr && (!lr || (sr.upd||0) > (lr.upd||0))){ local[id] = sr; changed = true; }
     });
@@ -918,6 +936,7 @@ async function pull(){
     sync.err = false;
   }catch(e){ sync.err = true; }
   sync.busy = false; paintSync();
+  reportDevice();
   if(need.length) pushAll();
 }
 async function pushAll(){
@@ -945,6 +964,7 @@ async function pushAll(){
     S.lastSync = Date.now(); save(); renderFamily(); sync.err = false;
   }catch(e){ sync.err = true; }
   sync.busy = false; paintSync();
+  reportDevice();
 }
 let pushT = null;
 function pushSoon(){
